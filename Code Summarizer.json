@@ -1,0 +1,450 @@
+{
+  "name": "Code Summarizer",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Steps\n\n1.Read the code related mail- trigger\n2.Summarise the code using LLM\n3.Generate the comments for the code\n4.Step 2 and 3 to be done in parallel \n5.Merge the outputs of step and 3 \n6. Send the output to me as mail",
+        "height": 176,
+        "width": 304
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -240,
+        -544
+      ],
+      "typeVersion": 1,
+      "id": "e5a3c8c1-a49a-4e91-8386-f7970e7ef0c5",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "sender": "artistica381@gmail.com"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -96,
+        288
+      ],
+      "id": "dea7f971-8c9e-46e5-bc35-97770f9de8d1",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "q6hJuGlNG5ruZVA4",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Given the code below\nCode:\n{{ $json.text }}\n\nGenerate comments for the code so that I can udestand what each line of code does.\nNote:Do no modify the existing code lines at all. \nJust add the comment wherever required.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a helpful assistant and know how to write code in python. You can help me to understand the code by adding comments to it."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        128,
+        -16
+      ],
+      "id": "46415684-a3a3-49b8-9891-3d760ea0922f",
+      "name": "Comments_addition"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Given the code below\nCode:\n{{ $json.text }}\n\nGenerate a summary of what this code dies in very simple language. Do note that the summary should contain all the important details there are in the code so that I know what the code is about in a quick glance. ",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are an expert in python code. You have the ability to summarise code in simple language and have the knack to cover important details in the summary"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        128,
+        496
+      ],
+      "id": "19e5bcca-c2c7-417b-8d33-e28660fe59cf",
+      "name": "Code Summary"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        480,
+        288
+      ],
+      "id": "9e16edd7-2d23-481f-9f53-eee9327aac2d",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        704,
+        288
+      ],
+      "id": "678f1e6a-f73b-4823-bf4e-63f94f951af1",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        208,
+        208
+      ],
+      "id": "6f901e83-d86f-4081-976e-5ba2d95f3cfa",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CMyI1leETduWg01B",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        208,
+        720
+      ],
+      "id": "8246c9ae-e7a7-4ba5-8afd-7e37fab20235",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CMyI1leETduWg01B",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "artistica381@gmail.com",
+        "subject": "Code Summary and Comments",
+        "emailType": "text",
+        "message": "=Code with Comments:\n\n{{ $json.text[0] }}\n\n\nCode with Summary:\n\n{{ $json.text[1] }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1504,
+        288
+      ],
+      "id": "75c32603-69f5-451f-8caa-214aa4c7150a",
+      "name": "Send a message",
+      "webhookId": "64b7f913-8c84-48c2-a8c1-28780e8765c0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "q6hJuGlNG5ruZVA4",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3d468914-8b36-4f45-9ed2-9ee1376c34ff",
+              "name": "message",
+              "value": "=Code with Comments:\n\n{{ $json.text }}\n\nCode Summary:\n{{ $json.text[0] }}\n\n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        928,
+        288
+      ],
+      "id": "0d5b3025-e2e6-4eb0-a2a8-ea4b9f83b697",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Convert the message into html format.\nInclude proper code blocks where necessary. The code blocks should have syntax highlighting for the specific language used in the code.\n\nMesaage:\n\n {{ $json.message }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You can convert any message into html format that can be sent on mail to the user."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1152,
+        288
+      ],
+      "id": "cd5b3cfc-3917-46ca-9f88-72410f4f06bd",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1232,
+        512
+      ],
+      "id": "0bcd94d9-c6c2-476d-a4eb-6717428facf8",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CMyI1leETduWg01B",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Gmail Trigger": [
+      {
+        "json": {
+          "id": "19dafcfede4aa336",
+          "threadId": "19dafcfede4aa336",
+          "labelIds": [
+            "IMPORTANT",
+            "CATEGORY_PERSONAL",
+            "INBOX"
+          ],
+          "sizeEstimate": 16592,
+          "headers": {
+            "delivered-to": "Delivered-To: iamdarkcoder00415@gmail.com",
+            "received": "Received: from mail-sor-f41.google.com (mail-sor-f41.google.com. [209.85.220.41])\r\n        by mx.google.com with SMTPS id 006d021491bc7-694979e3543sor718762eaf.3.2026.04.21.04.32.12\r\n        for <iamdarkcoder00415@gmail.com>\r\n        (Google Transport Security);\r\n        Tue, 21 Apr 2026 04:32:12 -0700 (PDT)",
+            "x-received": "X-Received: by 2002:a05:6820:1905:b0:694:8f3a:3f36 with SMTP id\r\n 006d021491bc7-6948f3a46c5mr3168805eaf.27.1776771132174; Tue, 21 Apr 2026\r\n 04:32:12 -0700 (PDT)",
+            "arc-seal": "ARC-Seal: i=1; a=rsa-sha256; t=1776771132; cv=none;\r\n        d=google.com; s=arc-20240605;\r\n        b=WcwTqRBciYElUaqup3XtnV/68U319qiORWp90SYxa3sT3SlcuKlod6uzbPm3r3gvlt\r\n         oXZC1yhHEH3qbuaIqSZiiWlkDmo1019Sl2gUZW/O/U+8i+eicM2sUHAUHRv3GJh0QYA8\r\n         ClQZvxYK21E20rJsdtbDBONJrdyduVbXsuYSsNgPKZYIXPmx1TQqN+QbEDrnWZXkARAh\r\n         1EBmXCw3Kj1a2cwa6ujH1+/igbJMfZNKnrVsXngFw5ua5C3YypRz0mQoh0TzQhVuJKof\r\n         fKEXNbtax6raN9POnKXBPxBTVQP+spfbQSct2P22TIhvPB6clfa0UCvjcSwvnGRCTd5Y\r\n         hJNQ==",
+            "arc-message-signature": "ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20240605;\r\n        h=to:subject:message-id:date:from:mime-version:dkim-signature;\r\n        bh=xkC4w/Hvp9jCdAS5o1MVg6R1gy4/OQ7DB7KcsIc7W20=;\r\n        fh=3KN/MPZyQurTIeaJtE6kGW/6V7QlSvyJVS9azGfry3g=;\r\n        b=P3Qpu7aQFUTfupM+1HMlCr+a3a3pWEqYYToiBsmHkSbxzf7jibhHvkF6eJrAMn/FiY\r\n         DjuqY54eU4HCtz3DZBJS0QIS3qBrU1IWJiSmapVvSVcccEnXYHbTA/WJXuNHPkqXe/wB\r\n         GFc0w+mDq2Tl6pyL36H//q9SbqrV5O83mJz3IHuHRS6qDa7XzcXlKJfgdOzTm8WT62oN\r\n         g0tJQybwtftuhdIkWrLJ9LKNCyWNJG6gLc+oZ91H3RTnpX7xpiKR12yY/fWoPL7VBeH1\r\n         sGvjrxNU93Rm5FPpHO5bik3Wr7fXsNoe7AWrTQ4EJMuFfe+l975p5wQsiwUs2hOTEOLf\r\n         rwMA==;\r\n        dara=google.com",
+            "arc-authentication-results": "ARC-Authentication-Results: i=1; mx.google.com; arc=none",
+            "return-path": "Return-Path: <artistica381@gmail.com>",
+            "received-spf": "Received-SPF: pass (google.com: domain of artistica381@gmail.com designates 209.85.220.41 as permitted sender) client-ip=209.85.220.41;",
+            "authentication-results": "Authentication-Results: mx.google.com;\r\n       dkim=pass header.i=@gmail.com header.s=20251104 header.b=elbjIOs1;\r\n       arc=pass (i=1);\r\n       spf=pass (google.com: domain of artistica381@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=artistica381@gmail.com;\r\n       dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com;\r\n       dara=pass header.i=@gmail.com",
+            "dkim-signature": "DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n        d=gmail.com; s=20251104; t=1776771132; x=1777375932; dara=google.com;\r\n        h=to:subject:message-id:date:from:mime-version:from:to:cc:subject\r\n         :date:message-id:reply-to;\r\n        bh=xkC4w/Hvp9jCdAS5o1MVg6R1gy4/OQ7DB7KcsIc7W20=;\r\n        b=elbjIOs1hzapb3UIvp0CRMU5gGfB+LW5erg6u10x+y1BMUpr8i+5kH/WyH8/DHiV0p\r\n         6LESOmQ4bVr4387KLF7tFrxlBlzqxJlLNqUxiDHU99cEA5X6p4KOaWw2YmYpTfSqIfmU\r\n         GjB0EKmQbTXUNKb2K6pRhyplQQFq2MZ/giUj5AXdm5bvANbjEuiXgNPHaTAeeOuopBEn\r\n         30xVpZ9CFmlvs5rUdlCZl+x+2om2mEfrwdhtdKxdgoLIi9ixFvYyP2/zmz/ZRaWgxkBM\r\n         Uht8atORx8qXi1LbmE0FUVjKhMF6gmajvTA9LXC+U/enzmsxRUIYyxLM2ENM6oZvLE5P\r\n         ORJA==",
+            "x-google-dkim-signature": "X-Google-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n        d=1e100.net; s=20251104; t=1776771132; x=1777375932;\r\n        h=to:subject:message-id:date:from:mime-version:x-gm-gg\r\n         :x-gm-message-state:from:to:cc:subject:date:message-id:reply-to;\r\n        bh=xkC4w/Hvp9jCdAS5o1MVg6R1gy4/OQ7DB7KcsIc7W20=;\r\n        b=cY1O2s1aq7ygNX5r1JerRguhIPY9y8ShvHNaC3ZjWYdy67YA0QZGHXNLb1j7Dyph+J\r\n         2PTppRo3/CVH/7qCLajOnEA+dVKQPx0MthHvAvPQ5yI1Jm50Uqdb1GnPRAlXPjqR5OlZ\r\n         /ikB6gUYEYTPGDwiS6UufSeoJoZcnIPqg9K26OUnTfV9oxrFpixA87NGc1c17TkmodSE\r\n         JOhOjPMAAepbOQZwLi264BAmo2HAdF7jLIpXBEvsUdYoExlwpzf1Zcl78Glf+ScuYq3R\r\n         otIG2H0aK98zKqfYV6Nvi74rUKj8WWy5iFyUw6L8NXwt8OmOSjsDS7Uff/PpX9tC0hrS\r\n         zt6Q==",
+            "x-gm-message-state": "X-Gm-Message-State: AOJu0YwByUCYBIcszTOL+KoRRtD2TR3nVX+0QWocetKRUp8KGIz6sfhq\r\n\tphYO+O6p//8sPnhQSATugJNdgio0YWPiO5gXYiVJgfGhb6DglYWdzTYU2C+Im6GZjZMiPADhmJt\r\n\tpPneYui4U9qkcDcXdwSHAplXjUIhx2e0P0FpV",
+            "x-gm-gg": "X-Gm-Gg: AeBDievzCg9aLni1mrAlDVT2AG3Pu8+1hGmO0K9PUEcT0IJGsEfZpr2DUGResRmsOcg\r\n\th1rgsxCXkYYoNWOWYrOC5fUkh9p1EcYHcjbi8imamu6cJw6JhgJxUrFp0OOLmLjbGSSphdD2rPe\r\n\to9614FXpbStsIqpNXEkjoNaFs3fOBnATEN8CQ1lp1ESe8LAGxdclJlEfVhWe8F4HczGzi514KqO\r\n\ttg+BbguuT89iRXUGq4z5boKk3mfoezvNbJLSOi6YaUoJNZq+v9DN3ETvsc2aSW0wmw9NhTtV5We\r\n\tuS1JrKmi85Q4YyuM8iZsq/zMQbOG",
+            "mime-version": "MIME-Version: 1.0",
+            "from": "From: Artistica <artistica381@gmail.com>",
+            "date": "Date: Tue, 21 Apr 2026 17:02:01 +0530",
+            "x-gm-features": "X-Gm-Features: AQROBzAUlf0QDrrS65w8PuRkitu8KHJ_XLUPNAVvzTH42pBi37LpUGvgFBbVG8U",
+            "message-id": "Message-ID: <CAJYUdM3tUCF=p_q9PZpjtqer3MAEVnXud5wSyDhd1aRkNLUC8g@mail.gmail.com>",
+            "subject": "Subject: Summarise the code",
+            "to": "To: \"iamdarkcoder00415@gmail.com\" <iamdarkcoder00415@gmail.com>",
+            "content-type": "Content-Type: multipart/alternative; boundary=\"0000000000002e36d0064ff6c4b3\""
+          },
+          "html": "<div dir=\"ltr\"><div class=\"gmail-gE gmail-iv gmail-gt\" style=\"font-size:0.875rem;padding:20px 0px 0px;font-family:&quot;Google Sans&quot;,Roboto,RobotoDraft,Helvetica,Arial,sans-serif\"><br class=\"gmail-Apple-interchange-newline\"><table cellpadding=\"0\" class=\"gmail-cf gmail-gJ\" style=\"border-collapse:collapse;margin-top:0px;width:auto;font-size:0.875rem;display:block\"><tbody style=\"display:block\"><tr class=\"gmail-acZ\" style=\"height:auto;display:flex\"><td class=\"gmail-gF gmail-gK\" style=\"white-space:nowrap;padding:0px;vertical-align:top;width:107.887px;line-height:20px;display:block;max-height:20px\"><table cellpadding=\"0\" class=\"gmail-cf gmail-ix\" style=\"border-collapse:collapse;table-layout:fixed;width:107.887px\"><tbody><tr><td class=\"gmail-c2\" style=\"display:flex\"><h3 class=\"gmail-iw gmail-gFxsud\" style=\"overflow:hidden;font-size:0.75rem;font-weight:inherit;margin:inherit;text-overflow:ellipsis;color:rgb(95,99,104);line-height:20px\"><span class=\"gmail-qu gmail-yKyxu\" role=\"gridcell\" tabindex=\"-1\" style=\"font-variant-ligatures:no-contextual;font-feature-settings:&quot;liga&quot; 0\"><span name=\"Artistica\" class=\"gmail-gD\" style=\"color:rgb(31,31,31);font-size:0.875rem;font-weight:700;display:inline;vertical-align:top;line-height:20px\"><span style=\"vertical-align:top\">Artistica</span></span> <span class=\"gmail-cfXrwd\"></span><span class=\"gmail-go\" style=\"vertical-align:top;color:rgb(94,94,94)\"><span aria-hidden=\"true\">&lt;</span><a href=\"mailto:artistica381@gmail.com\">artistica381@gmail.com</a><span aria-hidden=\"true\">&gt;</span></span></span></h3><h3 class=\"gmail-iw gmail-rapwed\" style=\"overflow:hidden;font-size:0.75rem;font-weight:inherit;margin:inherit;text-overflow:ellipsis;color:rgb(95,99,104);line-height:20px\"></h3></td></tr></tbody></table></td><td class=\"gmail-gH gmail-VYc0jb\" style=\"text-align:right;white-space:nowrap;vertical-align:top;max-height:20px;display:flex\"><div class=\"gmail-gK\" style=\"padding:0px;display:flex\"><span class=\"gmail-g3\" title=\"20 Apr 2026, 07:36\" alt=\"20 Apr 2026, 07:36\" role=\"gridcell\" tabindex=\"-1\" id=\"gmail-avWBGd-40\" style=\"vertical-align:top;margin:0px;font-size:0.75rem;color:rgb(94,94,94);display:block;line-height:20px\"><span id=\"gmail-avWBGd-41\">Mon 20 Apr, 07:36 (1 day ago)</span></span><div class=\"gmail-jvIjkd\" id=\"gmail-avWBGd-42\" style=\"line-height:0;height:20px;margin-left:10px;padding:10px;text-align:center;width:20px\"><div tabindex=\"0\" role=\"checkbox\" aria-checked=\"false\" aria-label=\"Not starred\" class=\"gmail-zd gmail-SKW8Ab\" id=\"gmail-avWBGd-43\" style=\"display:inline-block;height:20px;outline:0px\"><span class=\"gmail-T-KT\" id=\"gmail-avWBGd-44\" style=\"display:inline-flex;height:20px;width:20px;padding:0px;margin:0px;border-width:medium;border-style:none;border-color:currentcolor;outline:none\"></span></div></div></div></td><td class=\"gmail-gH\" style=\"text-align:right;white-space:nowrap;vertical-align:top;display:flex\"></td><td class=\"gmail-gH gmail-acX gmail-bAm gmail-VN9Psd\" rowspan=\"2\" style=\"text-align:right;white-space:nowrap;vertical-align:top;display:inline-flex;max-height:20px\"><div class=\"gmail-X92YGb\" id=\"gmail-avWBGd-45\"><button class=\"gmail-pYTkkf-JX-I gmail-pYTkkf-JX-I-ql-ay5-ays gmail-R1Zuwf\" id=\"elptr_12\" aria-label=\"Add reaction\" style=\"background-image:initial;background-position:initial;background-size:initial;background-repeat:initial;background-origin:initial;background-clip:initial;border-width:medium;border-style:none;border-color:currentcolor;display:inline-flex;line-height:inherit;outline:none;color:rgb(68,68,68)\"></button></div><button class=\"gmail-pYTkkf-JX-I gmail-pYTkkf-JX-I-ql-ay5-ays gmail-DILLkc\" id=\"elptr_13\" aria-label=\"Reply\" style=\"background-image:initial;background-position:initial;background-size:initial;background-repeat:initial;background-origin:initial;background-clip:initial;border-width:medium;border-style:none;border-color:currentcolor;display:inline-flex;line-height:inherit;outline:none;color:rgb(68,68,68)\"></button><div id=\"elptr_14\" class=\"gmail-tB5Jxf-M-X-ql-Jf\" aria-labelledby=\"qhu9y\" style=\"overflow:visible\"><div><button class=\"gmail-pYTkkf-JX-I gmail-pYTkkf-JX-I-ql-ay5-ays gmail-Wsq5Cf\" aria-label=\"More message options\" id=\"gmail-qhu9y\" style=\"background-image:initial;background-position:initial;background-size:initial;background-repeat:initial;background-origin:initial;background-clip:initial;border-width:medium;border-style:none;border-color:currentcolor;display:inline-flex;line-height:inherit;outline:none;color:rgb(68,71,70)\"></button></div><div></div></div></td></tr><tr class=\"gmail-acZ gmail-xD\" style=\"height:auto;display:flex\"><td colspan=\"3\"><table cellpadding=\"0\" class=\"gmail-cf gmail-adz\" style=\"border-collapse:collapse;table-layout:fixed;white-space:nowrap;width:430px\"><tbody><tr><td class=\"gmail-ady\" style=\"overflow:visible;text-overflow:ellipsis;display:flex;line-height:20px\"><div class=\"gmail-iw gmail-ajw\" style=\"overflow:hidden;max-width:92%;display:inline-block\"><span class=\"gmail-hb\" style=\"vertical-align:top;color:rgb(94,94,94);font-size:0.75rem;line-height:20px\">to <span name=\"iamdarkcoder00415@gmail.com\" class=\"gmail-g2\" style=\"vertical-align:top\"><a href=\"mailto:iamdarkcoder00415@gmail.com\">iamdarkcoder00415@gmail.com</a></span></span></div><div aria-haspopup=\"true\" class=\"gmail-ajy\" role=\"button\" tabindex=\"0\" id=\"gmail-avWBGd-47\" aria-label=\"Show details\" style=\"display:inline-flex;margin-left:4px;vertical-align:top;border-width:medium;border-style:none;border-color:currentcolor;outline:none\"><img class=\"gmail-ajz\" src=\"https://mail.google.com/mail/u/0/images/cleardot.gif\" alt=\"\" style=\"background: url(&quot;https://www.gstatic.com/images/icons/material/system_gm/1x/arrow_drop_down_black_20dp.png&quot;) 50% center / 20px no-repeat; cursor: pointer; padding: 0px; vertical-align: baseline; height: 20px; width: 20px; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; margin: 0px 0px 0px auto; right: 0px; top: 0px; display: flex; opacity: 0.71;\"></div></td></tr></tbody></table></td></tr></tbody></table></div><div id=\"gmail-:mt\" style=\"font-family:&quot;Google Sans&quot;,Roboto,RobotoDraft,Helvetica,Arial,sans-serif;font-size:medium\"><div id=\"gmail-:oo\"><div class=\"gmail-KKSLrd\"></div><div class=\"gmail-qQVYZb\"></div></div><div class=\"gmail-utdU2e\" id=\"gmail-avWBGd-48\"></div><div class=\"gmail-wl4W9b\" style=\"display:flex\"></div></div><div class=\"gmail-\" style=\"font-family:&quot;Google Sans&quot;,Roboto,RobotoDraft,Helvetica,Arial,sans-serif;font-size:medium\"><div class=\"gmail-aHl\" id=\"gmail-avWBGd-49\" style=\"\"></div><div id=\"gmail-:nb\" tabindex=\"-1\"></div><div class=\"gmail-ii gmail-gt\" id=\"gmail-:mr\" style=\"direction:ltr;margin:8px 0px 0px;padding:0px;font-size:0.875rem;overflow-x:hidden\"><div class=\"gmail-a3s gmail-aiL\" id=\"gmail-:ms\" style=\"direction:ltr;font-style:normal;font-variant:normal;font-size-adjust:none;font-kerning:auto;font-feature-settings:normal;font-stretch:normal;font-size:small;line-height:1.5;font-family:Arial,Helvetica,sans-serif;overflow:auto hidden\"><div id=\"gmail-avWBGd-52\"><div dir=\"ltr\">import numpy as np<br>import matplotlib.pyplot as plt<br>import time<br>from sklearn.datasets import make_classification<br>from sklearn.model_selection import train_test_split<br>from sklearn.ensemble import RandomForestClassifier<br>from sklearn.metrics import *<br><br>X, y = make_classification(n_samples=1000, n_features=8, n_informative=5, random_state=42)<br>X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)<br><br>model = RandomForestClassifier().fit(X_train, y_train)<br>y_pred = model.predict(X_test)<br><br>time.sleep(1)<br><br>print(&quot;Accuracy:&quot;, accuracy_score(y_test, y_pred))<br>print(&quot;Precision:&quot;, precision_score(y_test, y_pred))<br>print(&quot;Recall:&quot;, recall_score(y_test, y_pred))<br>print(&quot;F1:&quot;, f1_score(y_test, y_pred))<br>print(classification_report(y_test, y_pred))<br><br>ConfusionMatrixDisplay(confusion_matrix(y_test, y_pred)).plot()<br>plt.show()</div></div></div></div></div></div>\n",
+          "text": "Artistica <artistica381@gmail.com>\nMon 20 Apr, 07:36 (1 day ago)\nto iamdarkcoder00415@gmail.com\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport time\nfrom sklearn.datasets import make_classification\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.metrics import *\n\nX, y = make_classification(n_samples=1000, n_features=8, n_informative=5,\nrandom_state=42)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)\n\nmodel = RandomForestClassifier().fit(X_train, y_train)\ny_pred = model.predict(X_test)\n\ntime.sleep(1)\n\nprint(\"Accuracy:\", accuracy_score(y_test, y_pred))\nprint(\"Precision:\", precision_score(y_test, y_pred))\nprint(\"Recall:\", recall_score(y_test, y_pred))\nprint(\"F1:\", f1_score(y_test, y_pred))\nprint(classification_report(y_test, y_pred))\n\nConfusionMatrixDisplay(confusion_matrix(y_test, y_pred)).plot()\nplt.show()\n",
+          "textAsHtml": "<p>Artistica &lt;<a href=\"mailto:artistica381@gmail.com\">artistica381@gmail.com</a>&gt;<br/>Mon 20 Apr, 07:36 (1 day ago)<br/>to <a href=\"mailto:iamdarkcoder00415@gmail.com\">iamdarkcoder00415@gmail.com</a><br/>import numpy as np<br/>import matplotlib.pyplot as plt<br/>import time<br/>from sklearn.datasets import make_classification<br/>from sklearn.model_selection import train_test_split<br/>from sklearn.ensemble import RandomForestClassifier<br/>from sklearn.metrics import *</p><p>X, y = make_classification(n_samples=1000, n_features=8, n_informative=5,<br/>random_state=42)<br/>X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)</p><p>model = RandomForestClassifier().fit(X_train, y_train)<br/>y_pred = model.predict(X_test)</p><p>time.sleep(1)</p><p>print(&quot;Accuracy:&quot;, accuracy_score(y_test, y_pred))<br/>print(&quot;Precision:&quot;, precision_score(y_test, y_pred))<br/>print(&quot;Recall:&quot;, recall_score(y_test, y_pred))<br/>print(&quot;F1:&quot;, f1_score(y_test, y_pred))<br/>print(classification_report(y_test, y_pred))</p><p>ConfusionMatrixDisplay(confusion_matrix(y_test, y_pred)).plot()<br/><a href=\"http://plt.show\">plt.show</a>()</p>",
+          "subject": "Summarise the code",
+          "date": "2026-04-21T11:32:01.000Z",
+          "to": {
+            "value": [
+              {
+                "address": "iamdarkcoder00415@gmail.com",
+                "name": ""
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><a href=\"mailto:iamdarkcoder00415@gmail.com\" class=\"mp_address_email\">iamdarkcoder00415@gmail.com</a></span>",
+            "text": "iamdarkcoder00415@gmail.com"
+          },
+          "from": {
+            "value": [
+              {
+                "address": "artistica381@gmail.com",
+                "name": "Artistica"
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><span class=\"mp_address_name\">Artistica</span> &lt;<a href=\"mailto:artistica381@gmail.com\" class=\"mp_address_email\">artistica381@gmail.com</a>&gt;</span>",
+            "text": "\"Artistica\" <artistica381@gmail.com>"
+          },
+          "messageId": "<CAJYUdM3tUCF=p_q9PZpjtqer3MAEVnXud5wSyDhd1aRkNLUC8g@mail.gmail.com>"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code Summary",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Comments_addition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comments_addition": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Summary": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Comments_addition",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Code Summary",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8ccfedee-d87a-430b-93c1-18752b144887",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f33a0b3830f96eb2dd254dde9a866e19ec58ffd5686f375b233a7a7521e21980"
+  },
+  "id": "ulO7T8S6lvRWc404",
+  "tags": []
+}
